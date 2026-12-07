@@ -4,7 +4,7 @@ A Dream (Android screensaver) that draws the number of active notifications, bla
 The e-ink panel keeps the frame while the phone sleeps. Background and design: [`docs/09-screensaver.md`](../../docs/09-screensaver.md).
 
 - **Counted:** notifications you can dismiss, without group summaries. Ongoing ones (media, USB debugging, charging) don't count.
-- **Live while asleep:** when the count changes and then stays the same for the *wait before updating* time (default 10 s), the app wakes the screen, draws the number in an
+- **Live while asleep:** when the count changes and then stays the same for the *wait before updating* time (default 5 s, the shortest), the app wakes the screen, draws the number in an
   accessibility overlay (above the status bar and lock screen), locks 1.5 s later (accessibility *lock screen*) and removes the overlay
   1 s after the screen is off. Silent only with Minimal's light turned off.
 - **Notifications that sound or vibrate** already wake the screen (Minimal's `notification_wake_screen_enabled`). After the lock screen's
@@ -13,7 +13,8 @@ The e-ink panel keeps the frame while the phone sleeps. Background and design: [
 ## Setting
 Open **MP01 Notification Screen** from the launcher: *Wait before updating* is a preset (5 s to 15 min) or any whole number of seconds, 5 to 86 400 (Android delays app alarms to at least 5 s). A longer wait means fewer updates,
 so less battery and fewer flashes when the light is on. *No notifications* draws 0, ✓ or nothing. *Font* is one of the nine font families on the phone (Roboto by default),
-with a *Weight* slider from 100 to 900 (700 by default); a preview shows the choice.
+with a *Weight* slider from 100 to 900 (700 by default, *Reset* returns to it); a preview shows the choice.
+Order on the screen: No notifications, Font, Wait before updating.
 The wait is an exact alarm (`USE_EXACT_ALARM`), so the CPU sleeps in between.
 
 ## Build and install

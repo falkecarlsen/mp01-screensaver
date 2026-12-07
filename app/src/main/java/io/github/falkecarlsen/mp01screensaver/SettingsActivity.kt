@@ -2,13 +2,16 @@ package io.github.falkecarlsen.mp01screensaver
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
+import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -26,7 +29,8 @@ class SettingsActivity : Activity() {
 		val p = prefs(this)
 		val preview = TextView(this).apply {
 			setTextSize(TypedValue.COMPLEX_UNIT_SP, 48f)
-			setPadding(0, pad / 2, 0, pad)
+			setTextColor(Color.BLACK)
+			setPadding(0, pad / 2, 0, pad / 2)
 		}
 		val fontButtons = mutableListOf<RadioButton>()
 		fun refresh() {
@@ -74,7 +78,7 @@ class SettingsActivity : Activity() {
 		}
 
 		val weightLabel = label("")
-		fun showWeight() { weightLabel.text = "Weight: ${weight(this)}" }
+		fun showWeight() { weightLabel.text = "Weight ${weight(this)}" }
 		val weightBar = SeekBar(this).apply {
 			max = 8 // 100..900 in steps of 100
 			progress = weight(this@SettingsActivity) / 100 - 1
@@ -92,26 +96,48 @@ class SettingsActivity : Activity() {
 		showWeight()
 		refresh()
 
+		val weightRow = LinearLayout(this).apply {
+			orientation = LinearLayout.HORIZONTAL
+			gravity = Gravity.CENTER_VERTICAL
+			addView(weightLabel)
+			addView(weightBar, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+			addView(Button(context).apply {
+				text = "Reset"
+				setOnClickListener { weightBar.progress = DEFAULT_WEIGHT / 100 - 1 }
+			})
+		}
+		val secondsRow = LinearLayout(this).apply {
+			orientation = LinearLayout.HORIZONTAL
+			gravity = Gravity.CENTER_VERTICAL
+			addView(label("Or any number of seconds:"))
+			addView(seconds, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+		}
+
 		setContentView(ScrollView(this).apply {
 			addView(LinearLayout(context).apply {
 				orientation = LinearLayout.VERTICAL
-				setPadding(pad, pad, pad, pad)
-				addView(heading("Wait before updating"))
-				addView(label("While the phone sleeps, the number is updated once the notification count has stayed the same this long. " +
-					"A longer wait means fewer updates: less battery, and fewer flashes when the light is on."))
-				addView(waitChoices)
-				addView(label("Or any number of seconds:"))
-				addView(seconds)
+				setPadding(pad, 0, pad, pad)
 				addView(heading("No notifications"))
 				addView(zeroChoices)
+				addView(divider())
 				addView(heading("Font"))
-				addView(label("Fonts on the phone. Ones without a matching weight are thickened or thinned by Android."))
-				addView(fontChoices)
-				addView(weightLabel)
-				addView(weightBar)
 				addView(preview)
+				addView(weightRow)
+				addView(label("Fonts on the phone. Ones without the chosen weight get the nearest, thickened or thinned by Android."))
+				addView(fontChoices)
+				addView(divider())
+				addView(heading("Wait before updating"))
+				addView(label("While the phone sleeps, the number is updated once the notification count has stayed the same this long. " +
+					"A longer wait means fewer updates: less battery, and fewer flashes when the light is on. 5 seconds is the shortest Android allows."))
+				addView(waitChoices)
+				addView(secondsRow)
 			})
 		})
+	}
+
+	private fun divider() = View(this).apply {
+		setBackgroundColor(Color.BLACK)
+		layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 2).apply { topMargin = pad }
 	}
 
 	private fun heading(t: String) = TextView(this).apply {
@@ -146,7 +172,8 @@ class SettingsActivity : Activity() {
 		private const val KEY_WEIGHT = "weight"
 		/** Before 0.11: a checkbox, true meaning ✓. */
 		private const val KEY_TICK_OLD = "tick_for_zero"
-		private const val DEFAULT_WAIT = 10
+		private const val DEFAULT_WAIT = 5
+		private const val DEFAULT_WEIGHT = 700
 		/** Android delays app alarms to at least 5 s ahead (`min_futurity`), so less would be a lie. */
 		private const val MIN = 5
 		private const val MAX = 86_400
@@ -186,7 +213,7 @@ class SettingsActivity : Activity() {
 
 		fun fontFamily(context: Context): String = prefs(context).getString(KEY_FONT, null)?.takeIf { f -> FONTS.any { it.first == f } } ?: "sans-serif"
 
-		fun weight(context: Context) = prefs(context).getInt(KEY_WEIGHT, 700).coerceIn(100, 900)
+		fun weight(context: Context) = prefs(context).getInt(KEY_WEIGHT, DEFAULT_WEIGHT).coerceIn(100, 900)
 
 		fun typeface(context: Context): Typeface =
 			Typeface.create(Typeface.create(fontFamily(context), Typeface.NORMAL), weight(context), false)
