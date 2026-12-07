@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-	<string name="lock_service_description">Locks the phone again after the notification-count screensaver redraws the number. Reads nothing on screen.</string>
+	<string name="lock_service_description">Draws the notification count above the lock screen while the phone sleeps, then locks the phone again. Reads nothing on screen.</string>
 </resources>

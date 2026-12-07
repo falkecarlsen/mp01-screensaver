@@ -4,8 +4,9 @@ A Dream (Android screensaver) that draws the number of active notifications, bla
 The e-ink panel keeps the frame while the phone sleeps. Background and design: [`docs/09-screensaver.md`](../../docs/09-screensaver.md).
 
 - **Counted:** notifications you can dismiss, without group summaries. Ongoing ones (media, USB debugging, charging) don't count.
-- **Live while asleep:** when the count changes and has been stable for 10 s, the app wakes the screen, draws the number over
-  the lock screen and locks again 1.5 s later (accessibility *lock screen*). Silent only with Minimal's light turned off.
+- **Live while asleep:** when the count changes and has been stable for 10 s, the app wakes the screen, draws the number in an
+  accessibility overlay (above the status bar and lock screen), locks 1 s later (accessibility *lock screen*) and removes the overlay
+  1 s after the screen is off. Silent only with Minimal's light turned off.
 - **Notifications that sound or vibrate** already wake the screen (Minimal's `notification_wake_screen_enabled`). After the lock screen's
   10 s timeout our Dream draws the number and locks the phone the same way.
 
