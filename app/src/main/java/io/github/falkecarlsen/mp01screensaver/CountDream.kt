@@ -10,13 +10,13 @@ import android.util.Log
 import android.view.Gravity
 import android.widget.TextView
 
-/** The count, large, black on white. Also records it as what the panel shows. */
+/** The count (or ✓ for none, if chosen), large, black on white. Also records it as what the panel shows. */
 fun countView(context: Context): TextView {
 	val n = CountListener.count()
 	CountListener.shown = n
 	Log.i("CountView", "count=$n")
 	return TextView(context).apply {
-		text = n?.toString() ?: "?"
+		text = if (n == 0 && SettingsActivity.tickForZero(context)) "✓" else n?.toString() ?: "?"
 		textSize = 200f
 		typeface = Typeface.DEFAULT_BOLD
 		gravity = Gravity.CENTER

@@ -7,6 +7,7 @@ import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.util.TypedValue
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -74,6 +75,13 @@ class SettingsActivity : Activity() {
 					setPadding(0, pad, 0, 0)
 				})
 				addView(seconds)
+				addView(CheckBox(context).apply {
+					text = "Show ✓ instead of 0"
+					setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+					setPadding(pad / 2, pad / 2, 0, pad / 2)
+					isChecked = tickForZero(context)
+					setOnCheckedChangeListener { _, on -> prefs(context).edit().putBoolean(KEY_TICK, on).apply() }
+				}, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = pad })
 			})
 		})
 	}
@@ -82,6 +90,7 @@ class SettingsActivity : Activity() {
 
 	companion object {
 		private const val KEY = "wait_seconds"
+		private const val KEY_TICK = "tick_for_zero"
 		private const val DEFAULT = 10
 		/** Android delays app alarms to at least 5 s ahead (`min_futurity`), so less would be a lie. */
 		private const val MIN = 5
@@ -94,6 +103,8 @@ class SettingsActivity : Activity() {
 		private fun label(s: Int) = if (s < 60) "$s seconds" else if (s == 60) "1 minute" else "${s / 60} minutes"
 
 		fun waitSeconds(context: Context) = prefs(context).getInt(KEY, DEFAULT).coerceIn(MIN, MAX)
+
+		fun tickForZero(context: Context) = prefs(context).getBoolean(KEY_TICK, false)
 
 		fun waitMs(context: Context) = waitSeconds(context) * 1000L
 	}
