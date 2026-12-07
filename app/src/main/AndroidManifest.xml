@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 	<uses-permission android:name="android.permission.WAKE_LOCK" />
+	<!-- Exact wait even in doze; granted at install for targetSdk 33+. -->
+	<uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 	<application
 		android:label="Notification count"
 		android:icon="@android:drawable/ic_dialog_info">
@@ -23,6 +25,19 @@
 				<action android:name="android.service.notification.NotificationListenerService" />
 			</intent-filter>
 		</service>
+		<activity
+			android:name=".SettingsActivity"
+			android:exported="true"
+			android:label="Notification count"
+			android:theme="@android:style/Theme.DeviceDefault.Light">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity>
+		<receiver
+			android:name=".CountListener$Settled"
+			android:exported="false" />
 		<activity
 			android:name=".RedrawActivity"
 			android:exported="false"

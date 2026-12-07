@@ -1,27 +1,23 @@
 package io.github.falkecarlsen.mp01screensaver
 
+import android.app.AlarmManager
 import android.app.Notification
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
-import android.os.Handler
-import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
 
 /**
  * Bound by the system while notification access is granted; the Dream reads the count through it.
- * While the phone sleeps, a count change schedules a redraw (wake → draw → lock) once the count has been stable for 10 s.
+ * While the phone sleeps, a count change schedules a redraw (wake → draw → lock) once the count has stayed
+ * unchanged for the user's "wait before updating" time. Each change moves the alarm, so a burst gives one redraw.
  */
 class CountListener : NotificationListenerService() {
-	private val handler = Handler(Looper.getMainLooper())
-	private val redraw = Runnable { redrawIfStale() }
-	private val wakeLock by lazy {
-		getSystemService(PowerManager::class.java)
-			.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mp01screensaver:settle")
-			.apply { setReferenceCounted(false) }
-	}
-
 	override fun onListenerConnected() {
 		instance = this
 	}
@@ -35,25 +31,28 @@ class CountListener : NotificationListenerService() {
 	override fun onNotificationRemoved(sbn: StatusBarNotification?) = scheduleRedraw()
 
 	private fun scheduleRedraw() {
-		handler.removeCallbacks(redraw)
-		// Handler time stops while the CPU suspends, so hold the CPU awake through the wait.
-		wakeLock.acquire(SETTLE_MS + 1000)
-		handler.postDelayed(redraw, SETTLE_MS)
+		// An alarm, not a held wake lock: the CPU can sleep through a long wait. Same PendingIntent = replaces the last one.
+		getSystemService(AlarmManager::class.java).setExactAndAllowWhileIdle(
+			AlarmManager.ELAPSED_REALTIME_WAKEUP,
+			SystemClock.elapsedRealtime() + SettingsActivity.waitMs(this),
+			PendingIntent.getBroadcast(this, 0, Intent(this, Settled::class.java), PendingIntent.FLAG_IMMUTABLE),
+		)
 	}
 
-	private fun redrawIfStale() {
-		val n = count()
-		val asleep = !getSystemService(PowerManager::class.java).isInteractive
-		Log.i(TAG, "settled: count=$n shown=$shown asleep=$asleep")
-		if (asleep && n != null && n != shown) {
-			startActivity(Intent(this, RedrawActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+	/** The alarm: the count has stayed unchanged for the whole wait. */
+	class Settled : BroadcastReceiver() {
+		override fun onReceive(context: Context, intent: Intent) {
+			val n = count()
+			val asleep = !context.getSystemService(PowerManager::class.java).isInteractive
+			Log.i(TAG, "settled: count=$n shown=$shown asleep=$asleep")
+			if (asleep && n != null && n != shown) {
+				context.startActivity(Intent(context, RedrawActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+			}
 		}
-		wakeLock.release()
 	}
 
 	companion object {
 		const val TAG = "CountListener"
-		const val SETTLE_MS = 10_000L
 
 		@Volatile
 		private var instance: CountListener? = null
