@@ -10,12 +10,12 @@
 		</intent>
 	</queries>
 	<application
-		android:label="MP01 Notification Screen"
+		android:label="MP01 Screensaver"
 		android:icon="@android:drawable/ic_dialog_info">
 		<service
 			android:name=".CountDream"
 			android:exported="true"
-			android:label="MP01 Notification Screen"
+			android:label="MP01 Screensaver"
 			android:permission="android.permission.BIND_DREAM_SERVICE">
 			<intent-filter>
 				<action android:name="android.service.dreams.DreamService" />
@@ -25,7 +25,7 @@
 		<service
 			android:name=".CountListener"
 			android:exported="true"
-			android:label="MP01 Notification Screen"
+			android:label="MP01 Screensaver"
 			android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
 			<intent-filter>
 				<action android:name="android.service.notification.NotificationListenerService" />
@@ -34,7 +34,7 @@
 		<activity
 			android:name=".SettingsActivity"
 			android:exported="true"
-			android:label="MP01 Notification Screen"
+			android:label="MP01 Screensaver"
 			android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
 			<intent-filter>
 				<action android:name="android.intent.action.MAIN" />
@@ -54,7 +54,7 @@
 		<service
 			android:name=".CountLock"
 			android:exported="true"
-			android:label="MP01 Notification Screen: draw and lock"
+			android:label="MP01 Screensaver: draw and lock"
 			android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
 			<intent-filter>
 				<action android:name="android.accessibilityservice.AccessibilityService" />

@@ -1,43 +1,69 @@
-# MP01 Notification Screen
+# MP01 Screensaver
 
-A Dream (Android screensaver) that draws the number of active notifications, black on white, when the phone goes to sleep.
-The e-ink panel keeps the frame while the phone sleeps. Background and design: [`docs/09-screensaver.md`](../../docs/09-screensaver.md).
+A screensaver for the **Minimal Phone (MP01)** e-ink phone that shows **how many notifications you have**, in large digits, while the phone sleeps.
+The e-ink panel keeps its last frame with the display off, so the number stays visible at no cost, and the app quietly redraws it when the count changes.
 
-- **Counted:** notifications you can dismiss, without group summaries. Ongoing ones (media, USB debugging, charging) don't count.
-- **Live while asleep:** when the count changes and then stays the same for the *wait before updating* time (default 5 s, the shortest), the app wakes the screen, draws the number in an
-  accessibility overlay (above the status bar and lock screen), locks 1.5 s later (accessibility *lock screen*) and removes the overlay
-  1 s after the screen is off. Silent only with Minimal's light turned off.
-- **Notifications that sound or vibrate** already wake the screen (Minimal's `notification_wake_screen_enabled`). After the lock screen's
-  10 s timeout our Dream draws the number and locks the phone the same way.
+Not affiliated with Minimal Company. Tested on the MP01 with its stock Android 14.
 
-## Setting
-Open **MP01 Notification Screen** from the launcher: *Wait before updating* is a preset (5 s to 15 min) or any whole number of seconds, 5 to 86 400 (Android delays app alarms to at least 5 s). A longer wait means fewer updates,
-so less battery and fewer flashes when the light is on. *No notifications* draws 0, ✓ or nothing. *Font* is one of the nine font families on the phone (Roboto by default),
-with a *Weight* slider from 100 to 900 (700 by default, *Reset* returns to it); a preview shows the choice.
-The settings are four tabs, each meant to fit one screen (no scrolling on e-ink); the app reopens on the last tab used:
-- *Show*: what 0 looks like; small text at the bottom: time of the last update (on), which apps (off, readable by anyone holding the phone).
-- *Font*: preview, weight with *Reset*, font family.
-- *Count*: untick apps that shouldn't count; *Only notifications that make a sound or vibrate* (off).
-- *Wait*: wait before updating; *No updates while asleep during Do Not Disturb* (on; pressing power still updates).
+## What it does
+- **When you press power:** draws the current count (a Dream, Android's screensaver), then the phone sleeps as usual.
+- **While the phone sleeps:** when the count changes and then stays the same for a while (*Wait before updating*, 5 s by default), it wakes the
+  screen for about 1.5 s, draws the new number and locks again. The lock screen stays locked the whole time.
+- **What counts:** notifications you can dismiss. Ongoing ones (music, charging, USB) and group summaries don't. You can leave out apps,
+  or count only notifications that make a sound or vibrate.
 
-Test the counting rule: `JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew testDebugUnitTest`.
-The wait is an exact alarm (`USE_EXACT_ALARM`), so the CPU sleeps in between.
+## Settings
+Open **MP01 Screensaver** from the launcher. Four tabs, each fitting one screen:
+- **Show:** what 0 looks like (0, ✓ or nothing); small text at the bottom with the time of the last update (on) and which apps (off: anyone holding the phone could read it).
+- **Font:** any of the phone's font families, a weight from 100 to 900, and a preview.
+- **Count:** untick apps that shouldn't count; *Only notifications that make a sound or vibrate*.
+- **Wait:** *Wait before updating*, 5 s to 24 h (Android delays app alarms to at least 5 s); *No updates while asleep during Do Not Disturb* (on).
 
-## Build and install
+## Good to know
+- **Front light:** with the MP01's light switched on, each redraw while asleep flashes it briefly. With the light off, redraws are invisible.
+  The app can't switch the light or see whether it is on.
+- **Notifications wake screen:** the MP01 setting *Notifications → Notifications wake screen* turns the screen on for sounding notifications by itself.
+  Turn it off so that only this app updates the screen (incoming calls still wake it).
+- **Battery:** the waiting is an exact alarm, so the CPU sleeps in between. A redraw keeps the screen on for about 1.5 s and doesn't take the phone out of
+  doze, because the phone stays locked.
+
+## Permissions and privacy
+- **Notification access:** to count notifications. Nothing leaves the phone: the app has no internet permission. It stores only its own settings.
+- **Accessibility service** (*MP01 Screensaver: draw and lock*): to draw the number above the lock screen and to lock the phone again after a redraw.
+  It reads no screen content and receives no events.
+- **Exact alarms** (`USE_EXACT_ALARM`) and **wake lock**: for the wait and for removing the drawing after the screen is off.
+
+## Install
+There is no prebuilt release yet. Build it (below), then:
 ```sh
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew assembleRelease   # Android SDK platform 37, build-tools 37.0.0
 P=io.github.falkecarlsen.mp01screensaver
 adb install -r app/build/outputs/apk/release/app-release.apk
-adb shell cmd notification allow_listener $P/$P.CountListener          # notification access
-adb shell settings put secure screensaver_components $P/$P.CountDream  # select it (screensaver_enabled must be 1)
-# Accessibility service that locks after a redraw. Append, keeping the launcher's service:
-adb shell 'settings put secure enabled_accessibility_services "$(settings get secure enabled_accessibility_services):'$P/$P.CountLock'"'
 ```
-Undo: `adb shell settings delete secure screensaver_components` (back to Minimal's default) and `adb uninstall $P`
-(this also drops the accessibility service).
+Then on the phone, or with the matching adb command:
+1. **Notification access** for MP01 Screensaver: `adb shell cmd notification allow_listener $P/$P.CountListener`
+2. **Screen saver** → MP01 Screensaver (and screen saver on): `adb shell settings put secure screensaver_components $P/$P.CountDream`
+3. **Accessibility** → MP01 Screensaver: draw and lock. Over adb, append it to the services already on, so that others stay enabled:
+   `adb shell 'settings put secure enabled_accessibility_services "$(settings get secure enabled_accessibility_services):'$P/$P.CountLock'"'`
 
-## Check
-`cmd dreams` needs root, so test through the power key: `adb shell 'input keyevent KEYCODE_WAKEUP; sleep 2; input keyevent KEYCODE_POWER'`,
-then `adb logcat -d -s CountView` shows `count=N`. Posting a notification (`adb shell cmd notification post t1 test`) must raise N by one.
-Live path: with the phone asleep, snooze a shell notification (`cmd notification snooze --for 600000 '<key>'`, key from `dumpsys notification`);
-about 10 s later `CountListener: settled … asleep=true` and a `RedrawActivity` wake → `Going to sleep due to accessibility` follow.
+Uninstall: `adb uninstall $P`, then pick another screen saver (or `adb shell settings delete secure screensaver_components` for the MP01 default).
+
+## Build
+Needs a JDK 17 or newer (21 tested) and the Android SDK with platform 37 and build-tools 37.0.0.
+```sh
+./gradlew assembleRelease        # app/build/outputs/apk/release/app-release.apk
+./gradlew testDebugUnitTest      # unit tests for the counting rule
+```
+The release build is signed with your local debug key.
+
+## How it works
+- `CountListener`: a NotificationListenerService that counts (`CountRule.kt`) and, on each change, moves an exact alarm to *now + wait*.
+  When the alarm fires and the phone is asleep with a different number on the panel, it starts `RedrawActivity`.
+- `RedrawActivity`: turns the screen on over the lock screen (`setTurnScreenOn`, `setShowWhenLocked`).
+- `CountLock`: the accessibility service. It draws the number in an accessibility overlay, which sits above the status bar and the lock screen
+  (Android re-shows the lock screen while going to sleep, and without the overlay its status bar lands on the panel). It locks the phone 1.5 s later,
+  giving the e-ink refresh time to finish, and removes the overlay once the screen is off.
+- `CountDream`: the screensaver for the power key. The MP01 firmware starts the chosen Dream on the power key and sleeps 2 s later.
+  On a screen timeout the Dream locks the phone itself.
+
+## Licence
+GNU GPL v3, see [`LICENSE`](LICENSE).
