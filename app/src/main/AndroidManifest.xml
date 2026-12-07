@@ -29,7 +29,7 @@
 			android:name=".SettingsActivity"
 			android:exported="true"
 			android:label="MP01 Notification Screen"
-			android:theme="@android:style/Theme.DeviceDefault.Light">
+			android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
 			<intent-filter>
 				<action android:name="android.intent.action.MAIN" />
 				<category android:name="android.intent.category.LAUNCHER" />

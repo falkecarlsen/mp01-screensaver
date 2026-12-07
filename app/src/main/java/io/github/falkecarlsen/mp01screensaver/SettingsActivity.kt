@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputType
@@ -72,7 +73,7 @@ class SettingsActivity : Activity() {
 			setOnCheckedChangeListener { _, i -> p.edit().putString(KEY_ZERO, ZERO[i].first).apply() }
 		}
 
-		val fontChoices = radioGroup(FONTS.map { it.second }, FONTS.indexOfFirst { it.first == fontFamily(this) }).apply {
+		val fontChoices = radioGroup(FONTS.map { it.second }, FONTS.indexOfFirst { it.first == fontFamily(this) }, pad / 4).apply {
 			for (i in 0 until childCount) fontButtons += getChildAt(i) as RadioButton
 			setOnCheckedChangeListener { _, i -> p.edit().putString(KEY_FONT, FONTS[i].first).apply(); refresh() }
 		}
@@ -113,37 +114,60 @@ class SettingsActivity : Activity() {
 			addView(seconds, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 		}
 
-		setContentView(ScrollView(this).apply {
+		val sections = listOf(
+			"Zero" to section(label("When there are no notifications, show:"), zeroChoices),
+			"Font" to section(preview, weightRow,
+				label("Fonts on the phone. Ones without the chosen weight get the nearest, thickened or thinned by Android."), fontChoices),
+			"Wait" to section(
+				label("While the phone sleeps, the number is updated once the notification count has stayed the same this long. " +
+					"A longer wait means fewer updates: less battery, and fewer flashes when the light is on. 5 seconds is the shortest Android allows."),
+				waitChoices, secondsRow),
+		)
+		val tabs = sections.map { (name, _) ->
+			TextView(this).apply {
+				text = name
+				gravity = Gravity.CENTER
+				setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+				setPadding(0, pad / 2, 0, pad / 2)
+				isClickable = true
+				isFocusable = true
+			}
+		}
+		// Tabs instead of one long page: scrolling smears on e-ink. Selected tab is inverted.
+		fun show(i: Int) {
+			p.edit().putInt(KEY_TAB, i).apply()
+			sections.forEachIndexed { j, (_, v) -> v.visibility = if (j == i) View.VISIBLE else View.GONE }
+			tabs.forEachIndexed { j, t ->
+				t.isSelected = j == i
+				t.setTextColor(if (j == i) Color.WHITE else Color.BLACK)
+				t.background = GradientDrawable().apply {
+					setColor(if (j == i) Color.BLACK else Color.WHITE)
+					setStroke(2, Color.BLACK)
+				}
+			}
+		}
+		tabs.forEachIndexed { i, t -> t.setOnClickListener { show(i) } }
+		show(p.getInt(KEY_TAB, 0).coerceIn(sections.indices))
+
+		setContentView(LinearLayout(this).apply {
+			orientation = LinearLayout.VERTICAL
+			setPadding(pad, pad / 2, pad, 0)
 			addView(LinearLayout(context).apply {
-				orientation = LinearLayout.VERTICAL
-				setPadding(pad, 0, pad, pad)
-				addView(heading("No notifications"))
-				addView(zeroChoices)
-				addView(divider())
-				addView(heading("Font"))
-				addView(preview)
-				addView(weightRow)
-				addView(label("Fonts on the phone. Ones without the chosen weight get the nearest, thickened or thinned by Android."))
-				addView(fontChoices)
-				addView(divider())
-				addView(heading("Wait before updating"))
-				addView(label("While the phone sleeps, the number is updated once the notification count has stayed the same this long. " +
-					"A longer wait means fewer updates: less battery, and fewer flashes when the light is on. 5 seconds is the shortest Android allows."))
-				addView(waitChoices)
-				addView(secondsRow)
+				for (t in tabs) addView(t, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+			})
+			addView(ScrollView(context).apply {
+				addView(LinearLayout(context).apply {
+					orientation = LinearLayout.VERTICAL
+					setPadding(0, 0, 0, pad)
+					for ((_, v) in sections) addView(v)
+				})
 			})
 		})
 	}
 
-	private fun divider() = View(this).apply {
-		setBackgroundColor(Color.BLACK)
-		layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 2).apply { topMargin = pad }
-	}
-
-	private fun heading(t: String) = TextView(this).apply {
-		text = t
-		setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
-		setPadding(0, pad, 0, 0)
+	private fun section(vararg views: View) = LinearLayout(this).apply {
+		orientation = LinearLayout.VERTICAL
+		for (v in views) addView(v)
 	}
 
 	private fun label(t: String) = TextView(this).apply {
@@ -153,13 +177,13 @@ class SettingsActivity : Activity() {
 	}
 
 	/** Radio buttons with ids 0 until labels.size, so the checked id is the index. */
-	private fun radioGroup(labels: List<String>, checked: Int) = RadioGroup(this).apply {
+	private fun radioGroup(labels: List<String>, checked: Int, vpad: Int = pad / 2) = RadioGroup(this).apply {
 		labels.forEachIndexed { i, l ->
 			addView(RadioButton(context).apply {
 				id = i
 				text = l
 				setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-				setPadding(pad / 2, pad / 2, 0, pad / 2)
+				setPadding(pad / 2, vpad, 0, vpad)
 				isChecked = i == checked
 			})
 		}
@@ -170,6 +194,7 @@ class SettingsActivity : Activity() {
 		private const val KEY_ZERO = "zero"
 		private const val KEY_FONT = "font"
 		private const val KEY_WEIGHT = "weight"
+		private const val KEY_TAB = "tab"
 		/** Before 0.11: a checkbox, true meaning ✓. */
 		private const val KEY_TICK_OLD = "tick_for_zero"
 		private const val DEFAULT_WAIT = 5
@@ -178,7 +203,7 @@ class SettingsActivity : Activity() {
 		private const val MIN = 5
 		private const val MAX = 86_400
 		private val WAIT_CHOICES = listOf(5, 10, 30, 60, 120, 300, 900)
-		private val ZERO = listOf("digit" to "Show 0", "tick" to "Show ✓", "blank" to "Show nothing (blank screen)")
+		private val ZERO = listOf("digit" to "0", "tick" to "✓", "blank" to "Nothing (blank screen)")
 		/** Font families from /system/etc/fonts.xml on the MP01. */
 		private val FONTS = listOf(
 			"sans-serif" to "Roboto",
