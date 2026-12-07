@@ -11,8 +11,8 @@ android {
 		applicationId = "io.github.falkecarlsen.mp01screensaver"
 		minSdk = 34
 		targetSdk = 37
-		versionCode = 1
-		versionName = "0.1"
+		versionCode = 3
+		versionName = "0.3"
 	}
 
 	buildTypes {

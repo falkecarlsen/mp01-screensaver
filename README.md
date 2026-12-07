@@ -4,7 +4,10 @@ A Dream (Android screensaver) that draws the number of active notifications, bla
 The e-ink panel keeps the frame while the phone sleeps. Background and design: [`docs/09-screensaver.md`](../../docs/09-screensaver.md).
 
 - **Counted:** notifications you can dismiss, without group summaries. Ongoing ones (media, USB debugging, charging) don't count.
-- **v1 is a snapshot:** the number is right when the phone goes to sleep and doesn't change while it sleeps.
+- **Live while asleep:** when the count changes and has been stable for 10 s, the app wakes the screen, draws the number over
+  the lock screen and locks again 1.5 s later (accessibility *lock screen*). Silent only with Minimal's light turned off.
+- **Notifications that sound or vibrate** already wake the screen (Minimal's `notification_wake_screen_enabled`). After the lock screen's
+  10 s timeout our Dream draws the number and locks the phone the same way.
 
 ## Build and install
 ```sh
@@ -13,9 +16,14 @@ P=io.github.falkecarlsen.mp01screensaver
 adb install -r app/build/outputs/apk/release/app-release.apk
 adb shell cmd notification allow_listener $P/$P.CountListener          # notification access
 adb shell settings put secure screensaver_components $P/$P.CountDream  # select it (screensaver_enabled must be 1)
+# Accessibility service that locks after a redraw. Append, keeping the launcher's service:
+adb shell 'settings put secure enabled_accessibility_services "$(settings get secure enabled_accessibility_services):'$P/$P.CountLock'"'
 ```
-Undo: `adb shell settings delete secure screensaver_components` (back to Minimal's default) and `adb uninstall $P`.
+Undo: `adb shell settings delete secure screensaver_components` (back to Minimal's default) and `adb uninstall $P`
+(this also drops the accessibility service).
 
 ## Check
 `cmd dreams` needs root, so test through the power key: `adb shell 'input keyevent KEYCODE_WAKEUP; sleep 2; input keyevent KEYCODE_POWER'`,
-then `adb logcat -d -s CountDream` shows `count=N`. Posting a notification (`adb shell cmd notification post t1 test`) must raise N by one.
+then `adb logcat -d -s CountView` shows `count=N`. Posting a notification (`adb shell cmd notification post t1 test`) must raise N by one.
+Live path: with the phone asleep, snooze a shell notification (`cmd notification snooze --for 600000 '<key>'`, key from `dumpsys notification`);
+about 10 s later `CountListener: settled … asleep=true` and a `RedrawActivity` wake → `Going to sleep due to accessibility` follow.
