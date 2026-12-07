@@ -2,43 +2,52 @@ package io.github.falkecarlsen.mp01screensaver
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.util.TypedValue
-import android.widget.CheckBox
+import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 
-/** The app's one setting: how long the count must stay unchanged before the sleeping screen is updated. */
+/** Settings: how long to wait before updating the sleeping screen, and how the number looks. */
 class SettingsActivity : Activity() {
+	private val pad by lazy { (16 * resources.displayMetrics.density).toInt() }
+
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		val pad = dp(16)
-		val current = waitSeconds(this)
-		val choices = RadioGroup(this).apply {
-			for (s in CHOICES) addView(RadioButton(context).apply {
-				id = s
-				text = label(s)
-				setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-				setPadding(pad / 2, pad / 2, 0, pad / 2)
-				isChecked = s == current
-			})
+		val p = prefs(this)
+		val preview = TextView(this).apply {
+			setTextSize(TypedValue.COMPLEX_UNIT_SP, 48f)
+			setPadding(0, pad / 2, 0, pad)
 		}
+		val fontButtons = mutableListOf<RadioButton>()
+		fun refresh() {
+			val tf = typeface(this)
+			preview.typeface = tf
+			preview.text = "0123456789 ✓"
+			fontButtons.forEachIndexed { i, b -> b.typeface = Typeface.create(Typeface.create(FONTS[i].first, Typeface.NORMAL), weight(this), false) }
+		}
+
+		// Wait before updating: presets fill the field; the field saves. check() with the checked id doesn't call back, so no loop.
+		val current = waitSeconds(this)
+		val waitChoices = radioGroup(WAIT_CHOICES.map(::waitLabel), WAIT_CHOICES.indexOf(current))
 		val seconds = EditText(this).apply {
 			inputType = InputType.TYPE_CLASS_NUMBER
 			setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
 			setText(current.toString())
 			hint = "$MIN–$MAX"
 		}
-		// Presets fill the field; the field saves. check() with the already-checked id doesn't call back, so no loop.
-		choices.setOnCheckedChangeListener { _, s ->
-			if (s != -1 && seconds.text.toString() != s.toString()) seconds.setText(s.toString())
+		waitChoices.setOnCheckedChangeListener { _, id ->
+			val s = WAIT_CHOICES.getOrNull(id)
+			if (s != null && seconds.text.toString() != s.toString()) seconds.setText(s.toString())
 		}
 		seconds.addTextChangedListener(object : TextWatcher {
 			override fun afterTextChanged(e: Editable) {
@@ -47,65 +56,139 @@ class SettingsActivity : Activity() {
 					seconds.error = "Whole seconds, $MIN–$MAX"
 					return
 				}
-				prefs(this@SettingsActivity).edit().putInt(KEY, s).apply()
-				choices.check(if (s in CHOICES) s else -1)
+				p.edit().putInt(KEY_WAIT, s).apply()
+				waitChoices.check(WAIT_CHOICES.indexOf(s))
 			}
 
 			override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
 			override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
 		})
+
+		val zeroChoices = radioGroup(ZERO.map { it.second }, ZERO.indexOfFirst { it.first == zero(this) }).apply {
+			setOnCheckedChangeListener { _, i -> p.edit().putString(KEY_ZERO, ZERO[i].first).apply() }
+		}
+
+		val fontChoices = radioGroup(FONTS.map { it.second }, FONTS.indexOfFirst { it.first == fontFamily(this) }).apply {
+			for (i in 0 until childCount) fontButtons += getChildAt(i) as RadioButton
+			setOnCheckedChangeListener { _, i -> p.edit().putString(KEY_FONT, FONTS[i].first).apply(); refresh() }
+		}
+
+		val weightLabel = label("")
+		fun showWeight() { weightLabel.text = "Weight: ${weight(this)}" }
+		val weightBar = SeekBar(this).apply {
+			max = 8 // 100..900 in steps of 100
+			progress = weight(this@SettingsActivity) / 100 - 1
+			setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+				override fun onProgressChanged(bar: SeekBar, v: Int, fromUser: Boolean) {
+					p.edit().putInt(KEY_WEIGHT, (v + 1) * 100).apply()
+					showWeight()
+					refresh()
+				}
+
+				override fun onStartTrackingTouch(bar: SeekBar) {}
+				override fun onStopTrackingTouch(bar: SeekBar) {}
+			})
+		}
+		showWeight()
+		refresh()
+
 		setContentView(ScrollView(this).apply {
 			addView(LinearLayout(context).apply {
 				orientation = LinearLayout.VERTICAL
 				setPadding(pad, pad, pad, pad)
-				addView(TextView(context).apply {
-					text = "Wait before updating"
-					setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
-				})
-				addView(TextView(context).apply {
-					text = "While the phone sleeps, the number is updated once the notification count has stayed the same this long. " +
-						"A longer wait means fewer updates: less battery, and fewer flashes when the light is on."
-					setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-					setPadding(0, pad / 2, 0, pad)
-				})
-				addView(choices)
-				addView(TextView(context).apply {
-					text = "Or any number of seconds:"
-					setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-					setPadding(0, pad, 0, 0)
-				})
+				addView(heading("Wait before updating"))
+				addView(label("While the phone sleeps, the number is updated once the notification count has stayed the same this long. " +
+					"A longer wait means fewer updates: less battery, and fewer flashes when the light is on."))
+				addView(waitChoices)
+				addView(label("Or any number of seconds:"))
 				addView(seconds)
-				addView(CheckBox(context).apply {
-					text = "Show ✓ instead of 0"
-					setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-					setPadding(pad / 2, pad / 2, 0, pad / 2)
-					isChecked = tickForZero(context)
-					setOnCheckedChangeListener { _, on -> prefs(context).edit().putBoolean(KEY_TICK, on).apply() }
-				}, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = pad })
+				addView(heading("No notifications"))
+				addView(zeroChoices)
+				addView(heading("Font"))
+				addView(label("Fonts on the phone. Ones without a matching weight are thickened or thinned by Android."))
+				addView(fontChoices)
+				addView(weightLabel)
+				addView(weightBar)
+				addView(preview)
 			})
 		})
 	}
 
-	private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+	private fun heading(t: String) = TextView(this).apply {
+		text = t
+		setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+		setPadding(0, pad, 0, 0)
+	}
+
+	private fun label(t: String) = TextView(this).apply {
+		text = t
+		setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+		setPadding(0, pad / 2, 0, pad / 2)
+	}
+
+	/** Radio buttons with ids 0 until labels.size, so the checked id is the index. */
+	private fun radioGroup(labels: List<String>, checked: Int) = RadioGroup(this).apply {
+		labels.forEachIndexed { i, l ->
+			addView(RadioButton(context).apply {
+				id = i
+				text = l
+				setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+				setPadding(pad / 2, pad / 2, 0, pad / 2)
+				isChecked = i == checked
+			})
+		}
+	}
 
 	companion object {
-		private const val KEY = "wait_seconds"
-		private const val KEY_TICK = "tick_for_zero"
-		private const val DEFAULT = 10
+		private const val KEY_WAIT = "wait_seconds"
+		private const val KEY_ZERO = "zero"
+		private const val KEY_FONT = "font"
+		private const val KEY_WEIGHT = "weight"
+		/** Before 0.11: a checkbox, true meaning ✓. */
+		private const val KEY_TICK_OLD = "tick_for_zero"
+		private const val DEFAULT_WAIT = 10
 		/** Android delays app alarms to at least 5 s ahead (`min_futurity`), so less would be a lie. */
 		private const val MIN = 5
 		private const val MAX = 86_400
-		/** Seconds; also used as the radio buttons' ids. */
-		private val CHOICES = intArrayOf(5, 10, 30, 60, 120, 300, 900)
+		private val WAIT_CHOICES = listOf(5, 10, 30, 60, 120, 300, 900)
+		private val ZERO = listOf("digit" to "Show 0", "tick" to "Show ✓", "blank" to "Show nothing (blank screen)")
+		/** Font families from /system/etc/fonts.xml on the MP01. */
+		private val FONTS = listOf(
+			"sans-serif" to "Roboto",
+			"sans-serif-condensed" to "Roboto Condensed",
+			"source-sans-pro" to "Source Sans Pro",
+			"serif" to "Noto Serif",
+			"monospace" to "Droid Sans Mono",
+			"serif-monospace" to "Cutive Mono",
+			"casual" to "Coming Soon",
+			"cursive" to "Dancing Script",
+			"sans-serif-smallcaps" to "Carrois Gothic SC",
+		)
 
 		private fun prefs(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-		private fun label(s: Int) = if (s < 60) "$s seconds" else if (s == 60) "1 minute" else "${s / 60} minutes"
+		private fun waitLabel(s: Int) = if (s < 60) "$s seconds" else if (s == 60) "1 minute" else "${s / 60} minutes"
 
-		fun waitSeconds(context: Context) = prefs(context).getInt(KEY, DEFAULT).coerceIn(MIN, MAX)
-
-		fun tickForZero(context: Context) = prefs(context).getBoolean(KEY_TICK, false)
+		fun waitSeconds(context: Context) = prefs(context).getInt(KEY_WAIT, DEFAULT_WAIT).coerceIn(MIN, MAX)
 
 		fun waitMs(context: Context) = waitSeconds(context) * 1000L
+
+		fun zero(context: Context): String = prefs(context).let {
+			it.getString(KEY_ZERO, null) ?: if (it.getBoolean(KEY_TICK_OLD, false)) "tick" else "digit"
+		}
+
+		/** What to draw for a count of 0. */
+		fun zeroText(context: Context) = when (zero(context)) {
+			"tick" -> "✓"
+			"blank" -> ""
+			else -> "0"
+		}
+
+		fun fontFamily(context: Context): String = prefs(context).getString(KEY_FONT, null)?.takeIf { f -> FONTS.any { it.first == f } } ?: "sans-serif"
+
+		fun weight(context: Context) = prefs(context).getInt(KEY_WEIGHT, 700).coerceIn(100, 900)
+
+		fun typeface(context: Context): Typeface =
+			Typeface.create(Typeface.create(fontFamily(context), Typeface.NORMAL), weight(context), false)
 	}
 }

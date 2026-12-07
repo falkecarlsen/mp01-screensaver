@@ -12,7 +12,8 @@ The e-ink panel keeps the frame while the phone sleeps. Background and design: [
 
 ## Setting
 Open **MP01 Notification Screen** from the launcher: *Wait before updating* is a preset (5 s to 15 min) or any whole number of seconds, 5 to 86 400 (Android delays app alarms to at least 5 s). A longer wait means fewer updates,
-so less battery and fewer flashes when the light is on. *Show ✓ instead of 0* (off by default) draws a tick when there are no notifications.
+so less battery and fewer flashes when the light is on. *No notifications* draws 0, ✓ or nothing. *Font* is one of the nine font families on the phone (Roboto by default),
+with a *Weight* slider from 100 to 900 (700 by default); a preview shows the choice.
 The wait is an exact alarm (`USE_EXACT_ALARM`), so the CPU sleeps in between.
 
 ## Build and install

@@ -2,7 +2,6 @@ package io.github.falkecarlsen.mp01screensaver
 
 import android.content.Context
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
 import android.service.dreams.DreamService
@@ -10,15 +9,15 @@ import android.util.Log
 import android.view.Gravity
 import android.widget.TextView
 
-/** The count (or ✓ for none, if chosen), large, black on white. Also records it as what the panel shows. */
+/** The count (0 drawn as chosen: 0, ✓ or nothing), large, in the chosen font, black on white. Also records it as what the panel shows. */
 fun countView(context: Context): TextView {
 	val n = CountListener.count()
 	CountListener.shown = n
 	Log.i("CountView", "count=$n")
 	return TextView(context).apply {
-		text = if (n == 0 && SettingsActivity.tickForZero(context)) "✓" else n?.toString() ?: "?"
+		text = if (n == 0) SettingsActivity.zeroText(context) else n?.toString() ?: "?"
 		textSize = 200f
-		typeface = Typeface.DEFAULT_BOLD
+		typeface = SettingsActivity.typeface(context)
 		gravity = Gravity.CENTER
 		setTextColor(Color.BLACK)
 		setBackgroundColor(Color.WHITE)
