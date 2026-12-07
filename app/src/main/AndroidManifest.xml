@@ -4,12 +4,12 @@
 	<!-- Exact wait even in doze; granted at install for targetSdk 33+. -->
 	<uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 	<application
-		android:label="Notification count"
+		android:label="MP01 notification screen"
 		android:icon="@android:drawable/ic_dialog_info">
 		<service
 			android:name=".CountDream"
 			android:exported="true"
-			android:label="Notification count"
+			android:label="MP01 notification screen"
 			android:permission="android.permission.BIND_DREAM_SERVICE">
 			<intent-filter>
 				<action android:name="android.service.dreams.DreamService" />
@@ -19,7 +19,7 @@
 		<service
 			android:name=".CountListener"
 			android:exported="true"
-			android:label="Notification count"
+			android:label="MP01 notification screen"
 			android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
 			<intent-filter>
 				<action android:name="android.service.notification.NotificationListenerService" />
@@ -28,7 +28,7 @@
 		<activity
 			android:name=".SettingsActivity"
 			android:exported="true"
-			android:label="Notification count"
+			android:label="MP01 notification screen"
 			android:theme="@android:style/Theme.DeviceDefault.Light">
 			<intent-filter>
 				<action android:name="android.intent.action.MAIN" />
@@ -48,7 +48,7 @@
 		<service
 			android:name=".CountLock"
 			android:exported="true"
-			android:label="Notification count: lock after redraw"
+			android:label="MP01 notification screen: draw and lock"
 			android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
 			<intent-filter>
 				<action android:name="android.accessibilityservice.AccessibilityService" />

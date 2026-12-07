@@ -3,7 +3,11 @@ package io.github.falkecarlsen.mp01screensaver
 import android.app.Activity
 import android.content.Context
 import android.os.Bundle
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
 import android.util.TypedValue
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
@@ -24,8 +28,31 @@ class SettingsActivity : Activity() {
 				setPadding(pad / 2, pad / 2, 0, pad / 2)
 				isChecked = s == current
 			})
-			setOnCheckedChangeListener { _, s -> prefs(context).edit().putInt(KEY, s).apply() }
 		}
+		val seconds = EditText(this).apply {
+			inputType = InputType.TYPE_CLASS_NUMBER
+			setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+			setText(current.toString())
+			hint = "$MIN–$MAX"
+		}
+		// Presets fill the field; the field saves. check() with the already-checked id doesn't call back, so no loop.
+		choices.setOnCheckedChangeListener { _, s ->
+			if (s != -1 && seconds.text.toString() != s.toString()) seconds.setText(s.toString())
+		}
+		seconds.addTextChangedListener(object : TextWatcher {
+			override fun afterTextChanged(e: Editable) {
+				val s = e.toString().toIntOrNull()
+				if (s == null || s !in MIN..MAX) {
+					seconds.error = "Whole seconds, $MIN–$MAX"
+					return
+				}
+				prefs(this@SettingsActivity).edit().putInt(KEY, s).apply()
+				choices.check(if (s in CHOICES) s else -1)
+			}
+
+			override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+			override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+		})
 		setContentView(ScrollView(this).apply {
 			addView(LinearLayout(context).apply {
 				orientation = LinearLayout.VERTICAL
@@ -41,6 +68,12 @@ class SettingsActivity : Activity() {
 					setPadding(0, pad / 2, 0, pad)
 				})
 				addView(choices)
+				addView(TextView(context).apply {
+					text = "Or any number of seconds:"
+					setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+					setPadding(0, pad, 0, 0)
+				})
+				addView(seconds)
 			})
 		})
 	}
@@ -50,6 +83,8 @@ class SettingsActivity : Activity() {
 	companion object {
 		private const val KEY = "wait_seconds"
 		private const val DEFAULT = 10
+		private const val MIN = 1
+		private const val MAX = 86_400
 		/** Seconds; also used as the radio buttons' ids. */
 		private val CHOICES = intArrayOf(5, 10, 30, 60, 120, 300, 900)
 

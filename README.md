@@ -1,4 +1,4 @@
-# MP01 Screensaver (notification count)
+# MP01 notification screen
 
 A Dream (Android screensaver) that draws the number of active notifications, black on white, when the phone goes to sleep.
 The e-ink panel keeps the frame while the phone sleeps. Background and design: [`docs/09-screensaver.md`](../../docs/09-screensaver.md).
@@ -11,7 +11,7 @@ The e-ink panel keeps the frame while the phone sleeps. Background and design: [
   10 s timeout our Dream draws the number and locks the phone the same way.
 
 ## Setting
-Open **Notification count** from the launcher: *Wait before updating* is 5 s to 15 min. A longer wait means fewer updates,
+Open **MP01 notification screen** from the launcher: *Wait before updating* is a preset (5 s to 15 min) or any whole number of seconds, 1 to 86 400. A longer wait means fewer updates,
 so less battery and fewer flashes when the light is on. The wait is an exact alarm (`USE_EXACT_ALARM`), so the CPU sleeps in between.
 
 ## Build and install
