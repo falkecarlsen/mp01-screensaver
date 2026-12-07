@@ -83,7 +83,8 @@ class SettingsActivity : Activity() {
 	companion object {
 		private const val KEY = "wait_seconds"
 		private const val DEFAULT = 10
-		private const val MIN = 1
+		/** Android delays app alarms to at least 5 s ahead (`min_futurity`), so less would be a lie. */
+		private const val MIN = 5
 		private const val MAX = 86_400
 		/** Seconds; also used as the radio buttons' ids. */
 		private val CHOICES = intArrayOf(5, 10, 30, 60, 120, 300, 900)
@@ -92,7 +93,7 @@ class SettingsActivity : Activity() {
 
 		private fun label(s: Int) = if (s < 60) "$s seconds" else if (s == 60) "1 minute" else "${s / 60} minutes"
 
-		fun waitSeconds(context: Context) = prefs(context).getInt(KEY, DEFAULT)
+		fun waitSeconds(context: Context) = prefs(context).getInt(KEY, DEFAULT).coerceIn(MIN, MAX)
 
 		fun waitMs(context: Context) = waitSeconds(context) * 1000L
 	}
