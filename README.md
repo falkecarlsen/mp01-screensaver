@@ -49,6 +49,7 @@ Uninstall: `adb uninstall $P`, then pick another screen saver (or `adb shell set
 
 ## Build
 Needs a JDK 17 or newer (21 tested) and the Android SDK with platform 37 and build-tools 37.0.0.
+With Nix, `nix-shell` provides both (`shell.nix`, the same as in [mp01-ime](https://github.com/falkecarlsen/mp01-ime)).
 ```sh
 ./gradlew assembleRelease        # app/build/outputs/apk/release/app-release.apk
 ./gradlew testDebugUnitTest      # unit tests for the counting rule
