@@ -3,6 +3,12 @@
 	<uses-permission android:name="android.permission.WAKE_LOCK" />
 	<!-- Exact wait even in doze; granted at install for targetSdk 33+. -->
 	<uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+	<!-- App names for the Count tab and the apps line: apps with a launcher entry are visible; others show their package name. -->
+	<queries>
+		<intent>
+			<action android:name="android.intent.action.MAIN" />
+		</intent>
+	</queries>
 	<application
 		android:label="MP01 Notification Screen"
 		android:icon="@android:drawable/ic_dialog_info">

@@ -11,8 +11,8 @@ android {
 		applicationId = "io.github.falkecarlsen.mp01screensaver"
 		minSdk = 34
 		targetSdk = 37
-		versionCode = 13
-		versionName = "0.13"
+		versionCode = 14
+		versionName = "0.14"
 	}
 
 	buildTypes {
@@ -25,4 +25,8 @@ android {
 		sourceCompatibility = JavaVersion.VERSION_17
 		targetCompatibility = JavaVersion.VERSION_17
 	}
+}
+
+dependencies {
+	testImplementation("junit:junit:4.13.2")
 }

@@ -5,24 +5,57 @@ import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.service.dreams.DreamService
+import android.text.format.DateFormat
 import android.util.Log
 import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.FrameLayout
 import android.widget.TextView
+import java.util.Date
 
-/** The count (0 drawn as chosen: 0, ✓ or nothing), large, in the chosen font, black on white. Also records it as what the panel shows. */
-fun countView(context: Context): TextView {
-	val n = CountListener.count()
+/**
+ * The count, large, in the chosen font, black on white (0 drawn as chosen: 0, ✓ or nothing), with an optional small line
+ * at the bottom: the apps and the time of drawing. Also records the count as what the panel shows.
+ */
+fun countView(context: Context): View {
+	val counted = CountListener.counted(context)
+	val n = counted?.size
 	CountListener.shown = n
 	Log.i("CountView", "count=$n")
-	return TextView(context).apply {
-		text = if (n == 0) SettingsActivity.zeroText(context) else n?.toString() ?: "?"
-		textSize = 200f
-		typeface = SettingsActivity.typeface(context)
-		gravity = Gravity.CENTER
-		setTextColor(Color.BLACK)
+	val font = SettingsActivity.typeface(context)
+	val small = buildList {
+		if (SettingsActivity.showApps(context) && !counted.isNullOrEmpty()) {
+			add(counted.groupingBy { it.pkg }.eachCount().entries.sortedByDescending { it.value }
+				.joinToString(" · ") { "${appLabel(context, it.key)} ${it.value}" })
+		}
+		if (SettingsActivity.showTime(context)) add("Updated ${DateFormat.getTimeFormat(context).format(Date())}")
+	}.joinToString("\n")
+	return FrameLayout(context).apply {
 		setBackgroundColor(Color.WHITE)
+		addView(TextView(context).apply {
+			text = if (n == 0) SettingsActivity.zeroText(context) else n?.toString() ?: "?"
+			textSize = 200f
+			typeface = font
+			gravity = Gravity.CENTER
+			setTextColor(Color.BLACK)
+		}, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+		if (small.isNotEmpty()) addView(TextView(context).apply {
+			text = small
+			textSize = 22f
+			typeface = font
+			gravity = Gravity.CENTER
+			setTextColor(Color.BLACK)
+			setPadding(24, 0, 24, 32)
+		}, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
 	}
 }
+
+/** The app's name, or its package name if it can't be looked up. */
+fun appLabel(context: Context, pkg: String): String = runCatching {
+	context.packageManager.run { getApplicationLabel(getApplicationInfo(pkg, 0)).toString() }
+}.getOrDefault(pkg)
 
 /**
  * Draws the notification count once; the e-ink panel keeps the frame after sleep.

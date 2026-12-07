@@ -13,6 +13,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -21,7 +22,7 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 
-/** Settings: how long to wait before updating the sleeping screen, and how the number looks. */
+/** Settings: what the sleeping screen shows, in which font, what counts, and how long to wait before updating. */
 class SettingsActivity : Activity() {
 	private val pad by lazy { (16 * resources.displayMetrics.density).toInt() }
 
@@ -114,14 +115,34 @@ class SettingsActivity : Activity() {
 			addView(seconds, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 		}
 
+		val apps = CountListener.appsNow()
+		val countTab = section(label(if (apps == null) "Notification access is off, so no apps can be listed." else "Count notifications from:"))
+		val excluded = excludedApps(this)
+		((apps?.keys ?: emptySet()) + excluded).map { it to appLabel(this, it) }.sortedBy { it.second.lowercase() }.forEach { (pkg, name) ->
+			countTab.addView(checkBox("$name (${apps?.get(pkg) ?: 0})", pkg !in excluded) { on ->
+				val now = excludedApps(this).toMutableSet()
+				if (on) now -= pkg else now += pkg
+				p.edit().putStringSet(KEY_EXCLUDED, now).apply()
+			})
+		}
+		countTab.addView(label("Apps without notifications right now aren't listed; ones you've unticked stay listed."))
+		countTab.addView(checkBox("Only notifications that make a sound or vibrate", alertOnly(this)) { p.edit().putBoolean(KEY_ALERT_ONLY, it).apply() })
+
 		val sections = listOf(
-			"Zero" to section(label("When there are no notifications, show:"), zeroChoices),
+			"Show" to section(label("When there are no notifications, show:"), zeroChoices,
+				label("At the bottom, in small text:"),
+				checkBox("Time of the last update", showTime(this)) { p.edit().putBoolean(KEY_SHOW_TIME, it).apply() },
+				checkBox("Which apps (anyone holding the phone can read them)", showApps(this)) { p.edit().putBoolean(KEY_SHOW_APPS, it).apply() }),
 			"Font" to section(preview, weightRow,
 				label("Fonts on the phone. Ones without the chosen weight get the nearest, thickened or thinned by Android."), fontChoices),
+			"Count" to countTab,
 			"Wait" to section(
 				label("While the phone sleeps, the number is updated once the notification count has stayed the same this long. " +
 					"A longer wait means fewer updates: less battery, and fewer flashes when the light is on. 5 seconds is the shortest Android allows."),
-				waitChoices, secondsRow),
+				waitChoices, secondsRow,
+				checkBox("No updates while asleep during Do Not Disturb (the number still updates when you press power)", quietInDnd(this)) {
+					p.edit().putBoolean(KEY_QUIET_DND, it).apply()
+				}),
 		)
 		val tabs = sections.map { (name, _) ->
 			TextView(this).apply {
@@ -170,6 +191,14 @@ class SettingsActivity : Activity() {
 		for (v in views) addView(v)
 	}
 
+	private fun checkBox(t: String, on: Boolean, onChange: (Boolean) -> Unit) = CheckBox(this).apply {
+		text = t
+		setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+		setPadding(pad / 2, pad / 4, 0, pad / 4)
+		isChecked = on
+		setOnCheckedChangeListener { _, v -> onChange(v) }
+	}
+
 	private fun label(t: String) = TextView(this).apply {
 		text = t
 		setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
@@ -195,6 +224,11 @@ class SettingsActivity : Activity() {
 		private const val KEY_FONT = "font"
 		private const val KEY_WEIGHT = "weight"
 		private const val KEY_TAB = "tab"
+		private const val KEY_SHOW_TIME = "show_time"
+		private const val KEY_SHOW_APPS = "show_apps"
+		private const val KEY_EXCLUDED = "excluded_apps"
+		private const val KEY_ALERT_ONLY = "alert_only"
+		private const val KEY_QUIET_DND = "quiet_in_dnd"
 		/** Before 0.11: a checkbox, true meaning ✓. */
 		private const val KEY_TICK_OLD = "tick_for_zero"
 		private const val DEFAULT_WAIT = 5
@@ -239,6 +273,17 @@ class SettingsActivity : Activity() {
 		fun fontFamily(context: Context): String = prefs(context).getString(KEY_FONT, null)?.takeIf { f -> FONTS.any { it.first == f } } ?: "sans-serif"
 
 		fun weight(context: Context) = prefs(context).getInt(KEY_WEIGHT, DEFAULT_WEIGHT).coerceIn(100, 900)
+
+		fun showTime(context: Context) = prefs(context).getBoolean(KEY_SHOW_TIME, true)
+
+		fun showApps(context: Context) = prefs(context).getBoolean(KEY_SHOW_APPS, false)
+
+		/** Copy: the set SharedPreferences returns must not be changed. */
+		fun excludedApps(context: Context): Set<String> = prefs(context).getStringSet(KEY_EXCLUDED, null)?.toSet() ?: emptySet()
+
+		fun alertOnly(context: Context) = prefs(context).getBoolean(KEY_ALERT_ONLY, false)
+
+		fun quietInDnd(context: Context) = prefs(context).getBoolean(KEY_QUIET_DND, true)
 
 		fun typeface(context: Context): Typeface =
 			Typeface.create(Typeface.create(fontFamily(context), Typeface.NORMAL), weight(context), false)
