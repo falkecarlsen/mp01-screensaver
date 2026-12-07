@@ -41,7 +41,7 @@ class RedrawActivity : Activity() {
 
 	companion object {
 		const val TAG = "RedrawActivity"
-		/** Time for the e-ink panel to show the frame before sleep. */
-		const val REFRESH_MS = 1000L
+		/** Time for the e-ink panel to finish its refresh before sleep; 1 s sometimes left it white. Minimal's own Dream also waits 1.5 s. */
+		const val REFRESH_MS = 1500L
 	}
 }
