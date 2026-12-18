@@ -17,6 +17,7 @@ import android.util.Log
  * Bound by the system while notification access is granted; the Dream reads the count through it.
  * While the phone sleeps, a count change schedules a redraw (wake → draw → lock) once the count has stayed
  * unchanged for the user's "wait before updating" time. Each change moves the alarm, so a burst gives one redraw.
+ * A wait of 0 redraws at once, while the notification's vibration lands.
  */
 class CountListener : NotificationListenerService() {
 	override fun onListenerConnected() {
@@ -37,17 +38,27 @@ class CountListener : NotificationListenerService() {
 	}
 
 	private fun scheduleRedraw() {
+		val wait = SettingsActivity.waitMs(this)
+		// Alarms fire no sooner than 5 s, so 0 skips them.
+		if (wait == 0L) return settle(this)
 		// An alarm, not a held wake lock: the CPU can sleep through a long wait. Same PendingIntent = replaces the last one.
 		getSystemService(AlarmManager::class.java).setExactAndAllowWhileIdle(
 			AlarmManager.ELAPSED_REALTIME_WAKEUP,
-			SystemClock.elapsedRealtime() + SettingsActivity.waitMs(this),
+			SystemClock.elapsedRealtime() + wait,
 			PendingIntent.getBroadcast(this, 0, Intent(this, Settled::class.java), PendingIntent.FLAG_IMMUTABLE),
 		)
 	}
 
 	/** The alarm: the count has stayed unchanged for the whole wait. */
 	class Settled : BroadcastReceiver() {
-		override fun onReceive(context: Context, intent: Intent) {
+		override fun onReceive(context: Context, intent: Intent) = settle(context)
+	}
+
+	companion object {
+		const val TAG = "CountListener"
+
+		/** Redraws if the count differs from the panel and the phone sleeps (see [redraws]). */
+		fun settle(context: Context) {
 			val n = count(context)
 			val asleep = !context.getSystemService(PowerManager::class.java).isInteractive
 			val dnd = context.getSystemService(NotificationManager::class.java).currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL
@@ -56,10 +67,6 @@ class CountListener : NotificationListenerService() {
 				context.startActivity(Intent(context, RedrawActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 			}
 		}
-	}
-
-	companion object {
-		const val TAG = "CountListener"
 
 		@Volatile
 		private var instance: CountListener? = null

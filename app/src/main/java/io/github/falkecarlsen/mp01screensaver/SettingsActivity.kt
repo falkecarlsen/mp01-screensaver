@@ -138,7 +138,7 @@ class SettingsActivity : Activity() {
 			"Count" to countTab,
 			"Wait" to section(
 				label("While the phone sleeps, the number is updated once the notification count has stayed the same this long. " +
-					"A longer wait means fewer updates: less battery, and fewer flashes when the light is on. 5 seconds is the shortest Android allows."),
+					"A longer wait means fewer updates: less battery, and fewer flashes when the light is on. 0 updates at once, as the notification vibrates."),
 				waitChoices, secondsRow,
 				checkBox("While asleep during Do Not Disturb, update only when the number drops (it catches up when DND ends and when you press power)", quietInDnd(this)) {
 					p.edit().putBoolean(KEY_QUIET_DND, it).apply()
@@ -234,9 +234,9 @@ class SettingsActivity : Activity() {
 		private const val DEFAULT_WAIT = 5
 		private const val DEFAULT_WEIGHT = 700
 		/** Android delays app alarms to at least 5 s ahead (`min_futurity`), so less would be a lie. */
-		private const val MIN = 5
+		private const val MIN = 0
 		private const val MAX = 86_400
-		private val WAIT_CHOICES = listOf(5, 10, 30, 60, 120, 300, 900)
+		private val WAIT_CHOICES = listOf(0, 5, 10, 30, 60, 120, 300, 900)
 		private val ZERO = listOf("digit" to "0", "tick" to "✓", "blank" to "Nothing (blank screen)")
 		/** Font families from /system/etc/fonts.xml on the MP01. */
 		private val FONTS = listOf(
@@ -253,7 +253,7 @@ class SettingsActivity : Activity() {
 
 		private fun prefs(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-		private fun waitLabel(s: Int) = if (s < 60) "$s seconds" else if (s == 60) "1 minute" else "${s / 60} minutes"
+		private fun waitLabel(s: Int) = if (s == 0) "Immediately" else if (s < 60) "$s seconds" else if (s == 60) "1 minute" else "${s / 60} minutes"
 
 		fun waitSeconds(context: Context) = prefs(context).getInt(KEY_WAIT, DEFAULT_WAIT).coerceIn(MIN, MAX)
 

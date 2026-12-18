@@ -23,6 +23,11 @@ class CountLock : AccessibilityService() {
 		overlay = null
 		wakeLock.release()
 	}
+	// A change that landed while the screen was on for a redraw was skipped (not asleep): check again now it's off.
+	private val afterRedraw = Runnable {
+		CountListener.settle(this)
+		removeOverlay.run()
+	}
 	private val wakeLock by lazy {
 		getSystemService(PowerManager::class.java)
 			.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mp01screensaver:overlay")
@@ -34,7 +39,7 @@ class CountLock : AccessibilityService() {
 	}
 
 	override fun onDestroy() {
-		handler.removeCallbacks(removeOverlay)
+		handler.removeCallbacks(afterRedraw)
 		removeOverlay.run()
 		instance = null
 		super.onDestroy()
@@ -45,7 +50,7 @@ class CountLock : AccessibilityService() {
 	override fun onInterrupt() {}
 
 	private fun show() {
-		handler.removeCallbacks(removeOverlay)
+		handler.removeCallbacks(afterRedraw)
 		removeOverlay.run()
 		val params = LayoutParams(
 			LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -61,7 +66,7 @@ class CountLock : AccessibilityService() {
 	private fun hideLater() {
 		// The panel must be off before the overlay goes; hold the CPU so the removal isn't postponed to the next wake.
 		wakeLock.acquire(OVERLAY_KEEP_MS + 1000)
-		handler.postDelayed(removeOverlay, OVERLAY_KEEP_MS)
+		handler.postDelayed(afterRedraw, OVERLAY_KEEP_MS)
 	}
 
 	companion object {

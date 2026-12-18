@@ -17,7 +17,7 @@ Open **MP01 Screensaver** from the launcher. Four tabs, each fitting one screen:
 - **Show:** what 0 looks like (0, ✓ or nothing); small text at the bottom with the time of the newest notification (on) and which apps, newest first (off: anyone holding the phone could read it). Both are left out at 0.
 - **Font:** any of the phone's font families, a weight from 100 to 900, and a preview.
 - **Count:** untick apps that shouldn't count; *Only notifications that make a sound or vibrate*.
-- **Wait:** *Wait before updating*, 5 s to 24 h (Android delays app alarms to at least 5 s); *While asleep during Do Not Disturb, update only when the number drops* (on; it catches up when DND ends).
+- **Wait:** *Wait before updating*, immediately or 5 s to 24 h (Android delays app alarms to at least 5 s, so there is nothing in between); *While asleep during Do Not Disturb, update only when the number drops* (on; it catches up when DND ends).
 
 ## Good to know
 - **Front light:** with the MP01's light switched on, each redraw while asleep flashes it briefly. With the light off, redraws are invisible.
