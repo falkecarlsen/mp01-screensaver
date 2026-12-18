@@ -39,7 +39,7 @@ class SettingsActivity : Activity() {
 			val tf = typeface(this)
 			preview.typeface = tf
 			preview.text = "0123456789 ✓"
-			fontButtons.forEachIndexed { i, b -> b.typeface = Typeface.create(Typeface.create(FONTS[i].first, Typeface.NORMAL), weight(this), false) }
+			fontButtons.forEachIndexed { i, b -> b.typeface = typeface(FONTS[i].first, weight(this)) }
 		}
 
 		// Wait before updating: presets fill the field; the field saves. check() with the checked id doesn't call back, so no loop.
@@ -49,7 +49,7 @@ class SettingsActivity : Activity() {
 			inputType = InputType.TYPE_CLASS_NUMBER
 			setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
 			setText(current.toString())
-			hint = "$MIN–$MAX"
+			hint = "0 or 5–86400"
 		}
 		waitChoices.setOnCheckedChangeListener { _, id ->
 			val s = WAIT_CHOICES.getOrNull(id)
@@ -58,8 +58,8 @@ class SettingsActivity : Activity() {
 		seconds.addTextChangedListener(object : TextWatcher {
 			override fun afterTextChanged(e: Editable) {
 				val s = e.toString().toIntOrNull()
-				if (s == null || s !in MIN..MAX) {
-					seconds.error = "Whole seconds, $MIN–$MAX"
+				if (s == null || !validWait(s)) {
+					seconds.error = "Whole seconds: 0, or 5–86400"
 					return
 				}
 				p.edit().putInt(KEY_WAIT, s).apply()
@@ -229,13 +229,8 @@ class SettingsActivity : Activity() {
 		private const val KEY_EXCLUDED = "excluded_apps"
 		private const val KEY_ALERT_ONLY = "alert_only"
 		private const val KEY_QUIET_DND = "quiet_in_dnd"
-		/** Before 0.11: a checkbox, true meaning ✓. */
-		private const val KEY_TICK_OLD = "tick_for_zero"
 		private const val DEFAULT_WAIT = 5
 		private const val DEFAULT_WEIGHT = 700
-		/** Android delays app alarms to at least 5 s ahead (`min_futurity`), so less would be a lie. */
-		private const val MIN = 0
-		private const val MAX = 86_400
 		private val WAIT_CHOICES = listOf(0, 5, 10, 30, 60, 120, 300, 900)
 		private val ZERO = listOf("digit" to "0", "tick" to "✓", "blank" to "Nothing (blank screen)")
 		/** Font families from /system/etc/fonts.xml on the MP01. */
@@ -255,13 +250,11 @@ class SettingsActivity : Activity() {
 
 		private fun waitLabel(s: Int) = if (s == 0) "Immediately" else if (s < 60) "$s seconds" else if (s == 60) "1 minute" else "${s / 60} minutes"
 
-		fun waitSeconds(context: Context) = prefs(context).getInt(KEY_WAIT, DEFAULT_WAIT).coerceIn(MIN, MAX)
+		fun waitSeconds(context: Context) = prefs(context).getInt(KEY_WAIT, DEFAULT_WAIT).takeIf(::validWait) ?: DEFAULT_WAIT
 
 		fun waitMs(context: Context) = waitSeconds(context) * 1000L
 
-		fun zero(context: Context): String = prefs(context).let {
-			it.getString(KEY_ZERO, null) ?: if (it.getBoolean(KEY_TICK_OLD, false)) "tick" else "digit"
-		}
+		fun zero(context: Context): String = prefs(context).getString(KEY_ZERO, null) ?: "digit"
 
 		/** What to draw for a count of 0. */
 		fun zeroText(context: Context) = when (zero(context)) {
@@ -285,7 +278,8 @@ class SettingsActivity : Activity() {
 
 		fun quietInDnd(context: Context) = prefs(context).getBoolean(KEY_QUIET_DND, true)
 
-		fun typeface(context: Context): Typeface =
-			Typeface.create(Typeface.create(fontFamily(context), Typeface.NORMAL), weight(context), false)
+		fun typeface(family: String, weight: Int): Typeface = Typeface.create(Typeface.create(family, Typeface.NORMAL), weight, false)
+
+		fun typeface(context: Context) = typeface(fontFamily(context), weight(context))
 	}
 }

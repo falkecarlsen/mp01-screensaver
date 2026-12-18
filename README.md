@@ -7,7 +7,7 @@ Not affiliated with Minimal Company. Tested on the MP01 with its stock Android 1
 
 ## What it does
 - **When you press power:** draws the current count (a Dream, Android's screensaver), then the phone sleeps as usual.
-- **While the phone sleeps:** when the count changes and then stays the same for a while (*Wait before updating*, 5 s by default), it wakes the
+- **While the phone sleeps:** when the count (or the small text at the bottom, if shown) changes and then stays the same for a while (*Wait before updating*, 5 s by default), it wakes the
   screen for about 1.5 s, draws the new number and locks again. The lock screen stays locked the whole time.
 - **What counts:** notifications you can dismiss. Ongoing ones (music, charging, USB) and group summaries don't. You can leave out apps,
   or count only notifications that make a sound or vibrate.

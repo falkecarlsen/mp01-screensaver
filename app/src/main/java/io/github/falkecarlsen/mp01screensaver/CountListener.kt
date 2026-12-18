@@ -11,15 +11,21 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.text.format.DateFormat
 import android.util.Log
+import java.util.Date
 
 /**
  * Bound by the system while notification access is granted; the Dream reads the count through it.
  * While the phone sleeps, a count change schedules a redraw (wake → draw → lock) once the count has stayed
  * unchanged for the user's "wait before updating" time. Each change moves the alarm, so a burst gives one redraw.
+ * Only changes to what the panel would show count: a progress bar updating every second must not hold the alarm off forever.
  * A wait of 0 redraws at once, while the notification's vibration lands.
  */
 class CountListener : NotificationListenerService() {
+	/** The frame the pending alarm (or immediate settle) was for. */
+	private var scheduled: Frame? = null
+
 	override fun onListenerConnected() {
 		instance = this
 	}
@@ -28,9 +34,16 @@ class CountListener : NotificationListenerService() {
 		instance = null
 	}
 
-	override fun onNotificationPosted(sbn: StatusBarNotification?) = scheduleRedraw()
+	override fun onNotificationPosted(sbn: StatusBarNotification?) = onChange()
 
-	override fun onNotificationRemoved(sbn: StatusBarNotification?) = scheduleRedraw()
+	override fun onNotificationRemoved(sbn: StatusBarNotification?) = onChange()
+
+	private fun onChange() {
+		val f = frame(this)
+		if (f == scheduled) return
+		scheduled = f
+		scheduleRedraw()
+	}
 
 	// DND ended: catch up on new notifications that quiet mode didn't draw.
 	override fun onInterruptionFilterChanged(interruptionFilter: Int) {
@@ -57,13 +70,13 @@ class CountListener : NotificationListenerService() {
 	companion object {
 		const val TAG = "CountListener"
 
-		/** Redraws if the count differs from the panel and the phone sleeps (see [redraws]). */
+		/** Redraws if the frame differs from the panel and the phone sleeps (see [redraws]). */
 		fun settle(context: Context) {
-			val n = count(context)
+			val f = frame(context)
 			val asleep = !context.getSystemService(PowerManager::class.java).isInteractive
 			val dnd = context.getSystemService(NotificationManager::class.java).currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL
-			Log.i(TAG, "settled: count=$n shown=$shown asleep=$asleep dnd=$dnd")
-			if (redraws(n, shown, asleep, dnd && SettingsActivity.quietInDnd(context))) {
+			Log.i(TAG, "settled: count=${f.n} shown=${shown?.n} asleep=$asleep dnd=$dnd")
+			if (redraws(f, shown, asleep, dnd && SettingsActivity.quietInDnd(context))) {
 				context.startActivity(Intent(context, RedrawActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 			}
 		}
@@ -71,9 +84,9 @@ class CountListener : NotificationListenerService() {
 		@Volatile
 		private var instance: CountListener? = null
 
-		/** The number last drawn on the panel (by the Dream or a redraw). */
+		/** The frame last drawn on the panel (by the Dream or a redraw). */
 		@Volatile
-		var shown: Int? = null
+		var shown: Frame? = null
 
 		/** All active notifications. Null without notification access. */
 		private fun items(): List<Item>? = instance?.let { l ->
@@ -97,7 +110,14 @@ class CountListener : NotificationListenerService() {
 			return items()?.filter { counts(it, excluded, alertOnly) }
 		}
 
-		fun count(context: Context): Int? = counted(context)?.size
+		/** What the panel would show now. */
+		fun frame(context: Context): Frame {
+			val counted = counted(context)
+			val small = smallLine(counted, SettingsActivity.showApps(context), SettingsActivity.showTime(context), { appLabel(context, it) }) {
+				DateFormat.getTimeFormat(context).format(Date(it))
+			}
+			return Frame(counted?.size, small)
+		}
 
 		/** For the Count tab: apps with notifications now and how many, ignoring the app and sound filters. Null without access. */
 		fun appsNow(): Map<String, Int>? = items()?.filter { counts(it, emptySet(), false) }?.groupingBy { it.pkg }?.eachCount()

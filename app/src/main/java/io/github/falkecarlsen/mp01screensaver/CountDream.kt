@@ -5,7 +5,6 @@ import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.service.dreams.DreamService
-import android.text.format.DateFormat
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -13,26 +12,17 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.TextView
-import java.util.Date
 
 /**
  * The count, large, in the chosen font, black on white (0 drawn as chosen: 0, ✓ or nothing), with an optional small line
  * at the bottom: the apps (newest first) and the time of the newest notification. Also records the count as what the panel shows.
  */
 fun countView(context: Context): View {
-	val counted = CountListener.counted(context)
-	val n = counted?.size
-	CountListener.shown = n
+	val f = CountListener.frame(context)
+	CountListener.shown = f
+	val n = f.n
 	Log.i("CountView", "count=$n")
 	val font = SettingsActivity.typeface(context)
-	val small = buildList {
-		if (SettingsActivity.showApps(context) && !counted.isNullOrEmpty()) {
-			add(appsByRecency(counted).entries.joinToString(" · ") { "${appLabel(context, it.key)} ${it.value}" })
-		}
-		if (SettingsActivity.showTime(context) && !counted.isNullOrEmpty()) {
-			add("Newest ${DateFormat.getTimeFormat(context).format(Date(counted.maxOf { it.time }))}")
-		}
-	}.joinToString("\n")
 	return FrameLayout(context).apply {
 		setBackgroundColor(Color.WHITE)
 		addView(TextView(context).apply {
@@ -42,8 +32,8 @@ fun countView(context: Context): View {
 			gravity = Gravity.CENTER
 			setTextColor(Color.BLACK)
 		}, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-		if (small.isNotEmpty()) addView(TextView(context).apply {
-			text = small
+		if (f.small.isNotEmpty()) addView(TextView(context).apply {
+			text = f.small
 			textSize = 22f
 			typeface = font
 			gravity = Gravity.CENTER
