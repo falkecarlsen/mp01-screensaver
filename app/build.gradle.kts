@@ -10,7 +10,8 @@ android {
 	defaultConfig {
 		applicationId = "io.github.falkecarlsen.mp01screensaver"
 		minSdk = 34
-		targetSdk = 37
+		// The phone's Android 14: only behaviour tested on it. Raise to 35 with the official A15 (edge-to-edge in settings).
+		targetSdk = 34
 		versionCode = 18
 		versionName = "0.18"
 	}
