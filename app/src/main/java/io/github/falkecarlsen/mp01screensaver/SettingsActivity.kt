@@ -131,7 +131,7 @@ class SettingsActivity : Activity() {
 		val sections = listOf(
 			"Show" to section(label("When there are no notifications, show:"), zeroChoices,
 				label("At the bottom, in small text:"),
-				checkBox("Time of the last update", showTime(this)) { p.edit().putBoolean(KEY_SHOW_TIME, it).apply() },
+				checkBox("Time of the newest notification", showTime(this)) { p.edit().putBoolean(KEY_SHOW_TIME, it).apply() },
 				checkBox("Which apps (anyone holding the phone can read them)", showApps(this)) { p.edit().putBoolean(KEY_SHOW_APPS, it).apply() }),
 			"Font" to section(preview, weightRow,
 				label("Fonts on the phone. Ones without the chosen weight get the nearest, thickened or thinned by Android."), fontChoices),
@@ -140,7 +140,7 @@ class SettingsActivity : Activity() {
 				label("While the phone sleeps, the number is updated once the notification count has stayed the same this long. " +
 					"A longer wait means fewer updates: less battery, and fewer flashes when the light is on. 5 seconds is the shortest Android allows."),
 				waitChoices, secondsRow,
-				checkBox("No updates while asleep during Do Not Disturb (the number still updates when you press power)", quietInDnd(this)) {
+				checkBox("While asleep during Do Not Disturb, update only when the number drops (it catches up when DND ends and when you press power)", quietInDnd(this)) {
 					p.edit().putBoolean(KEY_QUIET_DND, it).apply()
 				}),
 		)

@@ -17,7 +17,7 @@ import java.util.Date
 
 /**
  * The count, large, in the chosen font, black on white (0 drawn as chosen: 0, ✓ or nothing), with an optional small line
- * at the bottom: the apps and the time of drawing. Also records the count as what the panel shows.
+ * at the bottom: the apps (newest first) and the time of the newest notification. Also records the count as what the panel shows.
  */
 fun countView(context: Context): View {
 	val counted = CountListener.counted(context)
@@ -27,10 +27,11 @@ fun countView(context: Context): View {
 	val font = SettingsActivity.typeface(context)
 	val small = buildList {
 		if (SettingsActivity.showApps(context) && !counted.isNullOrEmpty()) {
-			add(counted.groupingBy { it.pkg }.eachCount().entries.sortedByDescending { it.value }
-				.joinToString(" · ") { "${appLabel(context, it.key)} ${it.value}" })
+			add(appsByRecency(counted).entries.joinToString(" · ") { "${appLabel(context, it.key)} ${it.value}" })
 		}
-		if (SettingsActivity.showTime(context)) add("Updated ${DateFormat.getTimeFormat(context).format(Date())}")
+		if (SettingsActivity.showTime(context) && !counted.isNullOrEmpty()) {
+			add("Newest ${DateFormat.getTimeFormat(context).format(Date(counted.maxOf { it.time }))}")
+		}
 	}.joinToString("\n")
 	return FrameLayout(context).apply {
 		setBackgroundColor(Color.WHITE)

@@ -31,6 +31,11 @@ class CountListener : NotificationListenerService() {
 
 	override fun onNotificationRemoved(sbn: StatusBarNotification?) = scheduleRedraw()
 
+	// DND ended: catch up on new notifications that quiet mode didn't draw.
+	override fun onInterruptionFilterChanged(interruptionFilter: Int) {
+		if (interruptionFilter == INTERRUPTION_FILTER_ALL) scheduleRedraw()
+	}
+
 	private fun scheduleRedraw() {
 		// An alarm, not a held wake lock: the CPU can sleep through a long wait. Same PendingIntent = replaces the last one.
 		getSystemService(AlarmManager::class.java).setExactAndAllowWhileIdle(
@@ -47,8 +52,7 @@ class CountListener : NotificationListenerService() {
 			val asleep = !context.getSystemService(PowerManager::class.java).isInteractive
 			val dnd = context.getSystemService(NotificationManager::class.java).currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL
 			Log.i(TAG, "settled: count=$n shown=$shown asleep=$asleep dnd=$dnd")
-			if (dnd && SettingsActivity.quietInDnd(context)) return
-			if (asleep && n != null && n != shown) {
+			if (redraws(n, shown, asleep, dnd && SettingsActivity.quietInDnd(context))) {
 				context.startActivity(Intent(context, RedrawActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 			}
 		}
@@ -74,6 +78,7 @@ class CountListener : NotificationListenerService() {
 					it.isClearable,
 					it.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
 					if (ranking.getRanking(it.key, r)) r.importance else IMPORTANCE_ALERTING,
+					it.postTime,
 				)
 			}
 		}

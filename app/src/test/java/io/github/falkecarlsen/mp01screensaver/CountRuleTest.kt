@@ -21,4 +21,22 @@ class CountRuleTest {
 	@Test fun bothFilters() = assertEquals(0, count(excluded = setOf("chat"), alertOnly = true))
 
 	@Test fun defaultImportanceAlerts() = assertEquals(true, counts(chat.copy(importance = 3), emptySet(), true))
+
+	@Test fun appsOrderedByNewest() = assertEquals(
+		listOf("news" to 1, "chat" to 2),
+		appsByRecency(listOf(chat.copy(time = 3), quiet.copy(time = 4), chat.copy(time = 1))).toList(),
+	)
+
+	@Test fun redrawsOnChangeWhileAsleep() {
+		assertEquals(true, redraws(3, 2, asleep = true, quiet = false))
+		assertEquals(false, redraws(2, 2, asleep = true, quiet = false))
+		assertEquals(false, redraws(3, 2, asleep = false, quiet = false))
+		assertEquals(false, redraws(null, 2, asleep = true, quiet = false))
+	}
+
+	@Test fun dndOnlyRedrawsDrops() {
+		assertEquals(true, redraws(1, 2, asleep = true, quiet = true))
+		assertEquals(false, redraws(3, 2, asleep = true, quiet = true))
+		assertEquals(false, redraws(0, null, asleep = true, quiet = true))
+	}
 }
