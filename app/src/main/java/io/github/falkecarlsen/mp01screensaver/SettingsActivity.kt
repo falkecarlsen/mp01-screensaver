@@ -132,7 +132,9 @@ class SettingsActivity : Activity() {
 			"Show" to section(label("When there are no notifications, show:"), zeroChoices,
 				label("At the bottom, in small text:"),
 				checkBox("Time of the newest notification", showTime(this)) { p.edit().putBoolean(KEY_SHOW_TIME, it).apply() },
-				checkBox("Which apps (anyone holding the phone can read them)", showApps(this)) { p.edit().putBoolean(KEY_SHOW_APPS, it).apply() }),
+				checkBox("Which apps (anyone holding the phone can read them)", showApps(this)) { p.edit().putBoolean(KEY_SHOW_APPS, it).apply() },
+				label("The home screen widget (Notification count) shows the same, in the same font."),
+				checkBox("Tapping the widget opens the notifications", widgetTapOpens(this)) { p.edit().putBoolean(KEY_WIDGET_TAP, it).apply() }),
 			"Font" to section(preview, weightRow,
 				label("Fonts on the phone. Ones without the chosen weight get the nearest, thickened or thinned by Android."), fontChoices),
 			"Count" to countTab,
@@ -186,6 +188,12 @@ class SettingsActivity : Activity() {
 		})
 	}
 
+	// Font, zero and small-line changes show on the widget when leaving the settings.
+	override fun onPause() {
+		super.onPause()
+		CountWidget.update(this)
+	}
+
 	private fun section(vararg views: View) = LinearLayout(this).apply {
 		orientation = LinearLayout.VERTICAL
 		for (v in views) addView(v)
@@ -229,6 +237,7 @@ class SettingsActivity : Activity() {
 		private const val KEY_EXCLUDED = "excluded_apps"
 		private const val KEY_ALERT_ONLY = "alert_only"
 		private const val KEY_QUIET_DND = "quiet_in_dnd"
+		private const val KEY_WIDGET_TAP = "widget_tap_opens_notifications"
 		private const val DEFAULT_WAIT = 5
 		private const val DEFAULT_WEIGHT = 700
 		private val WAIT_CHOICES = listOf(0, 5, 10, 30, 60, 120, 300, 900)
@@ -277,6 +286,8 @@ class SettingsActivity : Activity() {
 		fun alertOnly(context: Context) = prefs(context).getBoolean(KEY_ALERT_ONLY, false)
 
 		fun quietInDnd(context: Context) = prefs(context).getBoolean(KEY_QUIET_DND, true)
+
+		fun widgetTapOpens(context: Context) = prefs(context).getBoolean(KEY_WIDGET_TAP, true)
 
 		fun typeface(family: String, weight: Int): Typeface = Typeface.create(Typeface.create(family, Typeface.NORMAL), weight, false)
 

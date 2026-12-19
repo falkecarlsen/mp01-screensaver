@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 	<string name="lock_service_description">MP01 Screensaver: draws the notification count above the lock screen while the phone sleeps, then locks the phone again. Reads nothing on screen.</string>
+	<string name="widget_description">The notification count in the screensaver font; a tap can open the notifications (setting in MP01 Screensaver, Show tab).</string>
 </resources>

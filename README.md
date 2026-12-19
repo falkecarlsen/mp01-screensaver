@@ -12,9 +12,13 @@ Not affiliated with Minimal Company. Tested on the MP01 with its stock Android 1
 - **What counts:** notifications you can dismiss. Ongoing ones (music, charging, USB) and group summaries don't. You can leave out apps,
   or count only notifications that make a sound or vibrate.
 
+## Home screen widget
+*Notification count* shows the same number and small line on your home screen, in the same font, updated when the count changes (never on a timer).
+Tapping it opens the notifications; turn that off under **Show** if you'd rather it did nothing. Any launcher that hosts widgets can show it.
+
 ## Settings
 Open **MP01 Screensaver** from the launcher. Four tabs, each fitting one screen:
-- **Show:** what 0 looks like (0, ✓ or nothing); small text at the bottom with the time of the newest notification (on) and which apps, newest first (off: anyone holding the phone could read it). Both are left out at 0.
+- **Show:** what 0 looks like (0, ✓ or nothing); small text at the bottom with the time of the newest notification (on) and which apps, newest first (off: anyone holding the phone could read it). Both are left out at 0. Whether tapping the home screen widget opens the notifications (on).
 - **Font:** any of the phone's font families, a weight from 100 to 900, and a preview.
 - **Count:** untick apps that shouldn't count; *Only notifications that make a sound or vibrate*.
 - **Wait:** *Wait before updating*, immediately or 5 s to 24 h (Android delays app alarms to at least 5 s, so there is nothing in between); *While asleep during Do Not Disturb, update only when the number drops* (on; it catches up when DND ends).

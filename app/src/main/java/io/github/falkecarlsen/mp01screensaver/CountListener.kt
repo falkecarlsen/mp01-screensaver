@@ -28,6 +28,7 @@ class CountListener : NotificationListenerService() {
 
 	override fun onListenerConnected() {
 		instance = this
+		CountWidget.update(this)
 	}
 
 	override fun onListenerDisconnected() {
@@ -42,6 +43,7 @@ class CountListener : NotificationListenerService() {
 		val f = frame(this)
 		if (f == scheduled) return
 		scheduled = f
+		CountWidget.update(this)
 		scheduleRedraw()
 	}
 

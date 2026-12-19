@@ -26,7 +26,7 @@ fun countView(context: Context): View {
 	return FrameLayout(context).apply {
 		setBackgroundColor(Color.WHITE)
 		addView(TextView(context).apply {
-			text = if (n == 0) SettingsActivity.zeroText(context) else n?.toString() ?: "?"
+			text = countText(context, n)
 			textSize = 200f
 			typeface = font
 			gravity = Gravity.CENTER
@@ -42,6 +42,9 @@ fun countView(context: Context): View {
 		}, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
 	}
 }
+
+/** The count as drawn: 0 as chosen (0, ✓ or nothing), "?" without notification access. */
+fun countText(context: Context, n: Int?) = if (n == 0) SettingsActivity.zeroText(context) else n?.toString() ?: "?"
 
 /** The app's name, or its package name if it can't be looked up. */
 fun appLabel(context: Context, pkg: String): String = runCatching {
