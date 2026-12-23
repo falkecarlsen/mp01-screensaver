@@ -1,7 +1,7 @@
 package io.github.falkecarlsen.mp01screensaver
 
 /** One active notification, reduced to what the counting rule looks at. */
-data class Item(val pkg: String, val clearable: Boolean, val summary: Boolean, val importance: Int, val time: Long = 0)
+data class Item(val pkg: String, val clearable: Boolean, val summary: Boolean, val importance: Int, val time: Long = 0, val hidden: Boolean = false)
 
 /** Android's NotificationManager.IMPORTANCE_DEFAULT: the lowest importance that makes a sound or vibrates. */
 const val IMPORTANCE_ALERTING = 3
@@ -9,9 +9,10 @@ const val IMPORTANCE_ALERTING = 3
 /**
  * Counts notifications the user can dismiss, without group summaries (they would count a conversation twice),
  * from apps not excluded, and if [alertOnly], only those that make a sound or vibrate.
+ * Those Do Not Disturb hides from the notification shade count only if [countHidden].
  */
-fun counts(i: Item, excluded: Set<String>, alertOnly: Boolean) =
-	i.clearable && !i.summary && i.pkg !in excluded && (!alertOnly || i.importance >= IMPORTANCE_ALERTING)
+fun counts(i: Item, excluded: Set<String>, alertOnly: Boolean, countHidden: Boolean) =
+	i.clearable && (countHidden || !i.hidden) && !i.summary && i.pkg !in excluded && (!alertOnly || i.importance >= IMPORTANCE_ALERTING)
 
 /** Apps and their counts, the app with the newest notification first. */
 fun appsByRecency(items: List<Item>) = items.sortedByDescending { it.time }.groupingBy { it.pkg }.eachCount()

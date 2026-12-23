@@ -10,9 +10,14 @@ class CountRuleTest {
 	private val ongoing = Item("music", clearable = false, summary = false, importance = 2)
 	private val all = listOf(chat, quiet, summary, ongoing)
 
-	private fun count(excluded: Set<String> = emptySet(), alertOnly: Boolean = false) = all.count { counts(it, excluded, alertOnly) }
+	private fun count(excluded: Set<String> = emptySet(), alertOnly: Boolean = false) = all.count { counts(it, excluded, alertOnly, countHidden = false) }
 
 	@Test fun countsDismissableWithoutSummaries() = assertEquals(2, count())
+
+	@Test fun hiddenByDndCountsOnlyIfChosen() {
+		assertEquals(false, counts(chat.copy(hidden = true), emptySet(), false, countHidden = false))
+		assertEquals(true, counts(chat.copy(hidden = true), emptySet(), false, countHidden = true))
+	}
 
 	@Test fun excludedAppDoesNotCount() = assertEquals(1, count(excluded = setOf("chat")))
 
@@ -20,7 +25,7 @@ class CountRuleTest {
 
 	@Test fun bothFilters() = assertEquals(0, count(excluded = setOf("chat"), alertOnly = true))
 
-	@Test fun defaultImportanceAlerts() = assertEquals(true, counts(chat.copy(importance = 3), emptySet(), true))
+	@Test fun defaultImportanceAlerts() = assertEquals(true, counts(chat.copy(importance = 3), emptySet(), true, false))
 
 	@Test fun appsOrderedByNewest() = assertEquals(
 		listOf("news" to 1, "chat" to 2),

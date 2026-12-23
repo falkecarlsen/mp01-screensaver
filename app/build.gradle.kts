@@ -12,8 +12,8 @@ android {
 		minSdk = 34
 		// The phone's Android 14: only behaviour tested on it. Raise to 35 with the official A15 (edge-to-edge in settings).
 		targetSdk = 34
-		versionCode = 19
-		versionName = "0.19"
+		versionCode = 20
+		versionName = "0.20"
 	}
 
 	buildTypes {

@@ -127,6 +127,7 @@ class SettingsActivity : Activity() {
 		}
 		countTab.addView(label("Apps without notifications right now aren't listed; ones you've unticked stay listed."))
 		countTab.addView(checkBox("Only notifications that make a sound or vibrate", alertOnly(this)) { p.edit().putBoolean(KEY_ALERT_ONLY, it).apply() })
+		countTab.addView(checkBox("Also notifications that Do Not Disturb hides (they come back when it ends)", countHidden(this)) { p.edit().putBoolean(KEY_COUNT_HIDDEN, it).apply() })
 
 		val sections = listOf(
 			"Show" to section(label("When there are no notifications, show:"), zeroChoices,
@@ -236,6 +237,7 @@ class SettingsActivity : Activity() {
 		private const val KEY_SHOW_APPS = "show_apps"
 		private const val KEY_EXCLUDED = "excluded_apps"
 		private const val KEY_ALERT_ONLY = "alert_only"
+		private const val KEY_COUNT_HIDDEN = "count_hidden_by_dnd"
 		private const val KEY_QUIET_DND = "quiet_in_dnd"
 		private const val KEY_WIDGET_TAP = "widget_tap_opens_notifications"
 		private const val DEFAULT_WAIT = 5
@@ -284,6 +286,8 @@ class SettingsActivity : Activity() {
 		fun excludedApps(context: Context): Set<String> = prefs(context).getStringSet(KEY_EXCLUDED, null)?.toSet() ?: emptySet()
 
 		fun alertOnly(context: Context) = prefs(context).getBoolean(KEY_ALERT_ONLY, false)
+
+		fun countHidden(context: Context) = prefs(context).getBoolean(KEY_COUNT_HIDDEN, false)
 
 		fun quietInDnd(context: Context) = prefs(context).getBoolean(KEY_QUIET_DND, true)
 

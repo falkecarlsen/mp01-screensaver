@@ -39,6 +39,9 @@ class CountListener : NotificationListenerService() {
 
 	override fun onNotificationRemoved(sbn: StatusBarNotification?) = onChange()
 
+	// DND turning on or off hides or shows notifications without posting or removing any.
+	override fun onNotificationRankingUpdate(rankingMap: RankingMap?) = onChange()
+
 	private fun onChange() {
 		val f = frame(this)
 		if (f == scheduled) return
@@ -95,12 +98,14 @@ class CountListener : NotificationListenerService() {
 			val ranking = l.currentRanking
 			val r = Ranking()
 			l.activeNotifications?.map {
+				val ranked = ranking.getRanking(it.key, r)
 				Item(
 					it.packageName,
 					it.isClearable,
 					it.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
-					if (ranking.getRanking(it.key, r)) r.importance else IMPORTANCE_ALERTING,
+					if (ranked) r.importance else IMPORTANCE_ALERTING,
 					it.postTime,
+					ranked && r.suppressedVisualEffects and NotificationManager.Policy.SUPPRESSED_EFFECT_NOTIFICATION_LIST != 0,
 				)
 			}
 		}
@@ -109,7 +114,8 @@ class CountListener : NotificationListenerService() {
 		fun counted(context: Context): List<Item>? {
 			val excluded = SettingsActivity.excludedApps(context)
 			val alertOnly = SettingsActivity.alertOnly(context)
-			return items()?.filter { counts(it, excluded, alertOnly) }
+			val countHidden = SettingsActivity.countHidden(context)
+			return items()?.filter { counts(it, excluded, alertOnly, countHidden) }
 		}
 
 		/** What the panel would show now. */
@@ -121,7 +127,7 @@ class CountListener : NotificationListenerService() {
 			return Frame(counted?.size, small)
 		}
 
-		/** For the Count tab: apps with notifications now and how many, ignoring the app and sound filters. Null without access. */
-		fun appsNow(): Map<String, Int>? = items()?.filter { counts(it, emptySet(), false) }?.groupingBy { it.pkg }?.eachCount()
+		/** For the Count tab: apps with notifications now and how many, ignoring the app, sound and hidden filters. Null without access. */
+		fun appsNow(): Map<String, Int>? = items()?.filter { counts(it, emptySet(), false, true) }?.groupingBy { it.pkg }?.eachCount()
 	}
 }
